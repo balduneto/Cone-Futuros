@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Foresight Estratégico - Radar de Futuros</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM (Versão Estável) -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel para JSX no navegador -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <style>
+        @keyframes spin-slow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .animate-spin-slow {
+            animation: spin-slow 12s linear infinite;
+        }
+        .clip-path-cone {
+            clip-path: polygon(0 50%, 100% 0, 100% 100%);
+        }
+        body {
+            background-color: #f8fafc;
+            margin: 0;
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        .transition-all { transition: all 0.3s ease; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const Icon = ({ name, className = "w-6 h-6" }) => {
+            const icons = {
+                compass: (
+                    <>
+                        <path d="m16.24 7.76-1.94 4.48c-.14.32-.4.58-.72.72l-4.48 1.94a.5.5 0 0 1-.62-.62l1.94-4.48c.14-.32.4-.58.72-.72l4.48-1.94a.5.5 0 0 1 .62.62z"/>
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M16.24 7.76 12 12l-4.24 4.24"/>
+                    </>
+                ),
+                target: (
+                    <>
+                        <circle cx="12" cy="12" r="10"/>
+                        <circle cx="12" cy="12" r="6"/>
+                        <circle cx="12" cy="12" r="2"/>
+                    </>
+                ),
+                zap: <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>,
+                eye: (
+                    <>
+                        <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                    </>
+                ),
+                trending: (
+                    <>
+                        <polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/>
+                        <polyline points="16 7 22 7 22 13"/>
+                    </>
+                ),
+                layers: (
+                    <>
+                        <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+                        <polyline points="2 17 12 22 22 17"/>
+                        <polyline points="2 12 12 17 22 12"/>
+                    </>
+                ),
+                factory: (
+                    <>
+                        <path d="M2 20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8l-7 5V8l-7 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/>
+                        <path d="M17 18h1"/>
+                        <path d="M12 18h1"/>
+                        <path d="M7 18h1"/>
+                    </>
+                ),
+                cpu: (
+                    <>
+                        <rect x="4" y="4" width="16" height="16" rx="2"/>
+                        <rect x="9" y="9" width="6" height="6"/>
+                        <path d="M15 2v2"/><path d="M9 2v2"/><path d="M20 15h2"/><path d="M20 9h2"/>
+                        <path d="M15 20v2"/><path d="M9 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/>
+                    </>
+                ),
+                leaf: (
+                    <>
+                        <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+                        <path d="M2 21c0-3 1.85-5.36 5.08-6C10.9 14.52 12 13 13 12"/>
+                    </>
+                ),
+                users: (
+                    <>
+                        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                        <circle cx="9" cy="7" r="4"/>
+                        <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                        <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                    </>
+                ),
+                chevron: <polyline points="9 18 15 12 9 6"/>,
+                book: (
+                    <>
+                        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+                        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+                    </>
+                )
+            };
+
+            return (
+                <svg 
+                    xmlns="http://www.w3.org/2000/svg" 
+                    viewBox="0 0 24 24" 
+                    fill="none" 
+                    stroke="currentColor" 
+                    strokeWidth="2" 
+                    strokeLinecap="round" 
+                    strokeLinejoin="round" 
+                    className={className}
+                >
+                    {icons[name] || null}
+                </svg>
+            );
+        };
+
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('intro');
+            const [selectedZone, setSelectedZone] = useState(null);
+
+            const futuresZones = [
+                {
+                    id: 'preposterous',
+                    title: 'Absurdo (Preposterous)',
+                    color: 'bg-red-500',
+                    borderColor: 'border-red-600',
+                    note: 'Desafia o "conhecimento comum" e as leis atuais. É o terreno dos Cisnes Negros (eventos raros de alto impacto).',
+                    description: 'O que hoje chamamos de impossível. Serve para expandir os limites mentais da liderança.',
+                    example: 'Logística via teletransporte quântico ou mineração em buracos negros.'
+                },
+                {
+                    id: 'possible',
+                    title: 'Possível (Possible)',
+                    color: 'bg-orange-500',
+                    borderColor: 'border-orange-600',
+                    note: 'Pode acontecer se novos conhecimentos científicos forem descobertos.',
+                    description: 'Futuros que não violam as leis da física, mas para os quais ainda não temos tecnologia.',
+                    example: 'Turismo de massa em Marte ou cidades submarinas autossuficientes.'
+                },
+                {
+                    id: 'plausible',
+                    title: 'Plausível (Plausible)',
+                    color: 'bg-yellow-500',
+                    borderColor: 'border-yellow-600',
+                    note: 'Faz sentido dentro das tendências sociais, econômicas e políticas atuais.',
+                    description: 'Cenários que "poderiam" acontecer se as dinâmicas atuais continuarem a evoluir em direções esperadas.',
+                    example: 'Substituição total de carne animal por proteínas cultivadas em laboratório.'
+                },
+                {
+                    id: 'probable',
+                    title: 'Provável (Probable)',
+                    color: 'bg-green-500',
+                    borderColor: 'border-green-600',
+                    note: 'O "Business as Usual". É a extrapolação direta das tendências dominantes.',
+                    description: 'O caminho de menor resistência. O que o mercado espera que aconteça nos próximos 2 a 5 anos.',
+                    example: 'Adoção massiva de veículos elétricos e automação de processos repetitivos por IA.'
+                },
+                {
+                    id: 'preferable',
+                    title: 'Preferível (Preferable)',
+                    color: 'bg-blue-500',
+                    borderColor: 'border-blue-600',
+                    note: 'O futuro por design. Não é o que "vai" acontecer, mas o que "queremos" que aconteça.',
+                    description: 'Baseado em valores éticos e metas corporativas. Requer intenção e investimento para ser construído.',
+                    example: 'Uma indústria 100% regenerativa que recupera o ecossistema enquanto produz.'
+                }
+            ];
+
+            const industryTrends = [
+                {
+                    title: "Gêmeos Digitais",
+                    icon: "cpu",
+                    tag: "Provável",
+                    desc: "Simulação de fábricas inteiras no mundo virtual antes da construção física.",
+                    impact: "Zero Desperdício"
+                },
+                {
+                    title: "Net Zero Real",
+                    icon: "leaf",
+                    tag: "Preferível",
+                    desc: "Operações industriais que não apenas neutralizam, mas removem CO2 do ar.",
+                    impact: "Legado Positivo"
+                },
+                {
+                    title: "Biotecnologia",
+                    icon: "factory",
+                    tag: "Plausível",
+                    desc: "Uso de fungos e bactérias para 'cultivar' embalagens e peças automotivas.",
+                    impact: "Bio-Economia"
+                },
+                {
+                    title: "Human-Tech",
+                    icon: "users",
+                    tag: "Provável",
+                    desc: "Uso de Realidade Aumentada para treinar operários em tempo recorde.",
+                    impact: "Capacitação"
+                }
+            ];
+
+            const ConeVisual = () => (
+                <div className="relative w-full max-w-2xl mx-auto h-[350px] flex items-center justify-center overflow-hidden bg-slate-900 rounded-2xl border border-slate-700 p-8 shadow-2xl">
+                    <svg viewBox="0 0 400 300" className="w-full h-full transform transition-transform duration-500">
+                        <circle cx="20" cy="150" r="6" fill="#fff" className="animate-pulse" />
+                        <text x="10" y="170" fill="#94a3b8" fontSize="9" fontWeight="bold">PRESENTE</text>
+                        
+                        <path d="M20 150 L380 50 L380 250 Z" fill="rgba(239, 68, 68, 0.1)" stroke="rgba(239, 68, 68, 0.4)" strokeWidth="1" className="cursor-pointer hover:fill-red-500/20" onClick={() => setSelectedZone(futuresZones[0])} />
+                        <path d="M20 150 L380 80 L380 220 Z" fill="rgba(249, 115, 22, 0.15)" stroke="rgba(249, 115, 22, 0.5)" strokeWidth="1" className="cursor-pointer hover:fill-orange-500/30" onClick={() => setSelectedZone(futuresZones[1])} />
+                        <path d="M20 150 L380 110 L380 190 Z" fill="rgba(234, 179, 8, 0.2)" stroke="rgba(234, 179, 8, 0.6)" strokeWidth="1" className="cursor-pointer hover:fill-yellow-500/40" onClick={() => setSelectedZone(futuresZones[2])} />
+                        <path d="M20 150 L380 135 L380 165 Z" fill="rgba(34, 197, 94, 0.3)" stroke="rgba(34, 197, 94, 0.7)" strokeWidth="1" className="cursor-pointer hover:fill-green-500/50" onClick={() => setSelectedZone(futuresZones[3])} />
+
+                        <ellipse cx="300" cy="150" rx="40" ry="70" fill="none" stroke="#3b82f6" strokeWidth="2" strokeDasharray="4,4" className="cursor-pointer animate-spin-slow" style={{ transformOrigin: '300px 150px' }} onClick={() => setSelectedZone(futuresZones[4])} />
+                    </svg>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen">
+                    <header className="bg-slate-900 text-white p-6 sticky top-0 z-50 shadow-xl border-b border-slate-800">
+                        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+                            <div className="flex items-center gap-3">
+                                <div className="bg-blue-600 p-2 rounded-lg">
+                                    <Icon name="compass" className="w-8 h-8 text-white" />
+                                </div>
+                                <div>
+                                    <h1 className="text-xl font-bold">Foresight Estratégico</h1>
+                                    <p className="text-slate-400 text-xs">Inteligência de Futuros Aplicada</p>
+                                </div>
+                            </div>
+                            <nav className="flex gap-1 bg-slate-800 p-1 rounded-full">
+                                {['intro', 'method', 'trends'].map(tab => (
+                                    <button
+                                        key={tab}
+                                        onClick={() => setActiveTab(tab)}
+                                        className={`px-5 py-2 rounded-full text-xs font-bold transition-all ${
+                                            activeTab === tab ? 'bg-blue-600 text-white shadow-lg' : 'text-slate-400 hover:text-white'
+                                        }`}
+                                    >
+                                        {tab.toUpperCase()}
+                                    </button>
+                                ))}
+                            </nav>
+                        </div>
+                    </header>
+
+                    <main className="max-w-6xl mx-auto p-6 md:p-10">
+                        {activeTab === 'intro' && (
+                            <div className="space-y-12 animate-in fade-in duration-700">
+                                <section className="text-center space-y-6 max-w-4xl mx-auto">
+                                    <h2 className="text-4xl font-extrabold text-slate-800 tracking-tight leading-tight">
+                                        Explorar o futuro não é adivinhação, é <span className="text-blue-600">prontidão estratégica</span>.
+                                    </h2>
+                                    <p className="text-slate-600 text-lg leading-relaxed bg-blue-50 p-6 rounded-2xl border-l-4 border-blue-600 italic">
+                                        "O Foresight Estratégico é a disciplina de navegar pela incerteza. Em vez de tentarmos prever um único 'futuro certo', aprendemos a identificar múltiplos cenários possíveis, preparando a organização para reagir com agilidade e, mais importante, para moldar ativamente o amanhã de acordo com seus objetivos."
+                                    </p>
+                                </section>
+
+                                <div className="grid md:grid-cols-3 gap-6">
+                                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                                        <div className="flex items-center gap-2 text-blue-600 font-bold mb-3"><Icon name="layers" /> <span>Notas Didáticas</span></div>
+                                        <p className="text-slate-500 text-sm">O futuro é um cone que se abre: quanto mais longe olhamos, mais opções e incertezas encontramos.</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                                        <div className="flex items-center gap-2 text-emerald-600 font-bold mb-3"><Icon name="target" /> <span>Ação Prática</span></div>
+                                        <p className="text-slate-500 text-sm">Use o Foresight para reduzir o choque de mudanças tecnológicas repentinas na sua operação.</p>
+                                    </div>
+                                    <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+                                        <div className="flex items-center gap-2 text-amber-600 font-bold mb-3"><Icon name="zap" /> <span>Exemplo</span></div>
+                                        <p className="text-slate-500 text-sm">Empresas que anteciparam o trabalho remoto em 2019 tiveram custos de transição 80% menores.</p>
+                                    </div>
+                                </div>
+
+                                <div className="bg-slate-900 rounded-3xl p-8 text-white flex flex-col md:flex-row items-center gap-8 shadow-2xl relative overflow-hidden">
+                                    <div className="flex-1 space-y-4 relative z-10">
+                                        <h3 className="text-3xl font-bold italic">"O futuro não acontece conosco; ele é construído por nós."</h3>
+                                        <p className="text-slate-400 text-sm">Explore o Cone de Voros para ver como classificamos o amanhã.</p>
+                                        <button onClick={() => setActiveTab('method')} className="bg-white text-slate-900 px-6 py-3 rounded-full font-bold flex items-center gap-2 hover:bg-blue-50 transition-colors">Iniciar Estudo do Método <Icon name="chevron" className="w-4 h-4" /></button>
+                                    </div>
+                                    <div className="flex-1 w-full relative z-10"><ConeVisual /></div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'method' && (
+                            <div className="space-y-8 animate-in slide-in-from-right duration-500">
+                                <div className="flex items-center gap-3 border-b pb-4">
+                                    <Icon name="book" className="w-8 h-8 text-blue-600" />
+                                    <h2 className="text-3xl font-bold text-slate-800 uppercase tracking-tighter">O Método: Cone de Futuros (Joseph Voros)</h2>
+                                </div>
+                                
+                                <div className="grid lg:grid-cols-2 gap-8">
+                                    <div className="space-y-3">
+                                        {futuresZones.map(zone => (
+                                            <div 
+                                                key={zone.id}
+                                                onClick={() => setSelectedZone(zone)}
+                                                className={`p-5 rounded-xl border-2 transition-all cursor-pointer ${selectedZone?.id === zone.id ? 'border-blue-500 bg-white shadow-lg translate-x-2' : 'border-slate-100 bg-white hover:border-slate-200'}`}
+                                            >
+                                                <div className="flex items-center justify-between">
+                                                    <div className="flex items-center gap-3">
+                                                        <div className={`w-3 h-3 rounded-full ${zone.color}`}></div>
+                                                        <h4 className="font-bold text-slate-800">{zone.title}</h4>
+                                                    </div>
+                                                </div>
+                                                {selectedZone?.id === zone.id && (
+                                                    <div className="mt-4 space-y-4 animate-in fade-in">
+                                                        <div className="p-3 bg-blue-50 rounded-lg text-sm text-blue-800 font-medium">
+                                                            <strong>💡 Nota Didática:</strong> {zone.note}
+                                                        </div>
+                                                        <p className="text-sm text-slate-600 leading-relaxed">{zone.description}</p>
+                                                        <div className="p-3 bg-slate-900 text-white rounded-lg">
+                                                            <span className="text-[10px] font-bold text-blue-400 block mb-1 uppercase tracking-widest">Exemplo Prático</span>
+                                                            <p className="text-xs italic">"{zone.example}"</p>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="bg-white p-8 rounded-3xl border border-slate-200 shadow-inner flex flex-col justify-center sticky top-32 h-fit">
+                                        <h3 className="text-xl font-bold mb-4 text-blue-600">Por que categorizar o futuro?</h3>
+                                        <div className="space-y-6 text-sm text-slate-600">
+                                            <p>Categorizar nos ajuda a <strong>alocar recursos</strong> de forma inteligente:</p>
+                                            <ul className="space-y-3">
+                                                <li className="flex gap-2">🟢 <span className="font-bold text-slate-800">Provável:</span> Onde investimos hoje para manter a operação eficiente.</li>
+                                                <li className="flex gap-2">🟡 <span className="font-bold text-slate-800">Plausível:</span> Onde criamos planos de contingência e inovação.</li>
+                                                <li className="flex gap-2">🔵 <span className="font-bold text-slate-800">Preferível:</span> Onde focamos nossa estratégia de marca e propósito.</li>
+                                            </ul>
+                                            <div className="p-4 bg-amber-50 rounded-xl border border-amber-200 text-amber-800 italic">
+                                                "Design de Futuros é o ato de mover algo da zona Plausível para a zona Preferível através da inovação."
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {activeTab === 'trends' && (
+                            <div className="space-y-8 animate-in slide-in-from-left duration-500">
+                                <h2 className="text-3xl font-bold text-slate-800 border-b pb-4 uppercase">Aplicação na Indústria 5.0</h2>
+                                <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+                                    {industryTrends.map((trend, i) => (
+                                        <div key={i} className="bg-white p-6 rounded-2xl shadow-sm border border-slate-200 hover:shadow-2xl transition-all">
+                                            <div className="bg-slate-50 w-12 h-12 rounded-xl flex items-center justify-center text-blue-600 mb-4">
+                                                <Icon name={trend.icon} />
+                                            </div>
+                                            <h3 className="font-bold text-lg text-slate-800 mb-2">{trend.title}</h3>
+                                            <p className="text-xs text-slate-500 mb-4">{trend.desc}</p>
+                                            <div className="pt-4 border-t border-slate-50 flex flex-col gap-2">
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">Zona do Cone:</span>
+                                                    <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${trend.tag === 'Provável' ? 'bg-green-100 text-green-700' : trend.tag === 'Preferível' ? 'bg-blue-100 text-blue-700' : 'bg-yellow-100 text-yellow-700'}`}>{trend.tag}</span>
+                                                </div>
+                                                <div className="flex justify-between items-center">
+                                                    <span className="text-[10px] text-slate-400 font-bold uppercase tracking-tighter">Impacto:</span>
+                                                    <span className="text-[10px] font-bold text-slate-800">{trend.impact}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+                    </main>
+
+                    <footer className="p-12 text-center text-slate-400 text-xs border-t bg-slate-50 mt-20">
+                        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+                            <p>© 2024 Foresight & Futures Design - Guia Educacional</p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
